@@ -7,13 +7,16 @@ import useFetch from '@/services/useFetch'
 import { icons } from '@/constants/icons'
 import SearchBar from '@/components/SearchBar'
 import { updateSearchCount } from '@/services/appwrite'
+import { TAB_BAR_SPACE } from '@/components/TabBar'
+import useResponsiveGrid, { GRID_GAP, MAX_CONTENT_WIDTH, SCREEN_PADDING } from '@/services/useResponsiveGrid'
 
 const Search = () => {
   const [searchQuery, setSearchQuery] = useState('');
+  const { columns, cardWidth } = useResponsiveGrid();
 
-  const { 
-    data: movies, 
-    loading, 
+  const {
+    data: movies,
+    loading,
     error,
     refetch: loadMovies,
     reset,
@@ -22,7 +25,7 @@ const Search = () => {
   }), false)
 
   useEffect(() => {
-    
+
     const timeoutId = setTimeout (async () => {
       if (searchQuery.trim()) {
         await loadMovies();
@@ -30,7 +33,7 @@ const Search = () => {
         reset();
       }
     }, 500);
-    
+
     return () => clearTimeout(timeoutId);
   }, [searchQuery]);
 
@@ -42,42 +45,47 @@ const Search = () => {
 
   return (
     <View className='flex-1 bg-primary'>
-      <Image 
-        source={images.bg} 
-        className='flex-1 w-full z-0' 
-        resizeMode='cover' 
+      <Image
+        source={images.bg}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, width: '100%', height: 363, zIndex: 0 }}
+        resizeMode='cover'
       />
-      <FlatList 
+      <FlatList
+        key={`search-${columns}`}
         data={movies}
-        renderItem={({ item }) => <MovieCard {...item} />}
+        renderItem={({ item }) => <MovieCard {...item} width={cardWidth} />}
         keyExtractor={(item) => item.id.toString()}
-        className='px-5'
-        numColumns={3}
+        numColumns={columns}
         columnWrapperStyle={{
-          justifyContent: 'center',
-          gap: 16,
-          marginVertical: 16,
+          justifyContent: 'flex-start',
+          gap: GRID_GAP,
+          marginVertical: 8,
         }}
         contentContainerStyle={{
-          paddingBottom: 100,
+          width: '100%',
+          maxWidth: MAX_CONTENT_WIDTH,
+          alignSelf: 'center',
+          paddingHorizontal: SCREEN_PADDING,
+          paddingBottom: TAB_BAR_SPACE,
         }}
+        keyboardShouldPersistTaps='handled'
         ListHeaderComponent={
           <>
             <View className='w-full flex-row justify-center mt-20 items-center'>
-              <Image 
+              <Image
                 source={icons.logo}
                 className='w-12 h-10'
               />
             </View>
             <View className='my-5'>
-              <SearchBar 
-                placeHolder='Search movies ...' 
+              <SearchBar
+                placeHolder='Search movies ...'
                 value={searchQuery}
                 onChangeText={(text: string) => setSearchQuery(text)}
               />
             </View>
             {loading && (
-              <ActivityIndicator size='large' color={"#0000ff"} className='my-3' />
+              <ActivityIndicator size='large' color={"#AB8BFF"} className='my-3' />
             )}
             {error && (
               <Text className='text-red-500 px-5 my-3'>
@@ -85,7 +93,7 @@ const Search = () => {
               </Text>
             )}
             {!loading && !error && searchQuery.trim() && movies?.length > 0 && (
-              <Text className='text-white text-xl font-bold'>
+              <Text className='text-white text-xl font-bold mb-2'>
                 Search Results for {' '}
                 <Text className='text-accent'>{searchQuery}</Text>
               </Text>

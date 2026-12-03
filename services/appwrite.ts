@@ -1,20 +1,24 @@
 //track the searches made by a user
 import { Client, Databases, ID, Query } from "react-native-appwrite"
 
-const projectId = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID!;
-const DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_DATABASE_ID!;
-const COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_COLLECTION_ID!;
+const ENDPOINT = process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT || "https://nyc.cloud.appwrite.io/v1";
+const PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID;
+const DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_DATABASE_ID;
+const COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_COLLECTION_ID;
 
-const client = new Client()
-    .setEndpoint(`https://nyc.cloud.appwrite.io/v1`) // Your Appwrite Endpoint
-    .setProject(projectId); // Your project ID
+// Trending is an extra: if Appwrite isn't set up (or is unreachable),
+// the rest of the app keeps working and the Trending row is simply hidden.
+const isConfigured = Boolean(PROJECT_ID && DATABASE_ID && COLLECTION_ID);
 
-const database = new Databases(client);
+const database = isConfigured
+    ? new Databases(new Client().setEndpoint(ENDPOINT).setProject(PROJECT_ID!))
+    : null;
 
 export const updateSearchCount = async (query: string, movie: Movie) => {
+    if (!database || !query.trim()) return;
 
     try {
-        const result = await database.listDocuments(DATABASE_ID, COLLECTION_ID, [
+        const result = await database.listDocuments(DATABASE_ID!, COLLECTION_ID!, [
             Query.equal('searchTerm', query)
         ]);
 
@@ -22,8 +26,8 @@ export const updateSearchCount = async (query: string, movie: Movie) => {
             const existingMovie = result.documents[0];
 
             await database.updateDocument(
-                DATABASE_ID,
-                COLLECTION_ID,
+                DATABASE_ID!,
+                COLLECTION_ID!,
                 existingMovie.$id,
                 {
                     count: existingMovie.count + 1,
@@ -31,8 +35,8 @@ export const updateSearchCount = async (query: string, movie: Movie) => {
             )
         } else {
             await database.createDocument(
-                DATABASE_ID,
-                COLLECTION_ID,
+                DATABASE_ID!,
+                COLLECTION_ID!,
                 ID.unique(),
                 {
                     searchTerm: query,
@@ -44,21 +48,32 @@ export const updateSearchCount = async (query: string, movie: Movie) => {
             )
         }
     } catch (error) {
-        console.log(error);
-        throw error;
+        // Never break search because analytics failed.
+        console.warn("Could not update search count:", error);
     }
 }
 
 export const getTrendingMovies = async (): Promise<TrendingMovie[] | undefined> => {
+    if (!database) return undefined;
+
     try {
-        const result = await database.listDocuments(DATABASE_ID, COLLECTION_ID, [
-            Query.limit(5),
+        const result = await database.listDocuments(DATABASE_ID!, COLLECTION_ID!, [
+            Query.limit(20),
             Query.orderDesc('count')
         ])
 
-        return result.documents as unknown as TrendingMovie[];
+        // Different searches ("batman", "the batman") can point to the same
+        // movie: show each movie once.
+        const seen = new Set<number>();
+        const unique = (result.documents as unknown as TrendingMovie[]).filter((movie) => {
+            if (seen.has(movie.movie_id)) return false;
+            seen.add(movie.movie_id);
+            return true;
+        });
+
+        return unique.slice(0, 5);
     } catch (error) {
-        console.log(error);
+        console.warn("Could not load trending movies:", error);
         return undefined;
     }
 }

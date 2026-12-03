@@ -10,7 +10,8 @@ Browse the latest movies, search the TMDB catalogue, open detailed movie pages, 
 - **Search** with live results
 - **Trending movies** ranked by how often users search for them (Appwrite database)
 - **Movie details** page using dynamic routes (`/movies/[id]`)
-- **Tab navigation**: Home, Search, Saved, Profile
+- **Tab navigation**: Home, Search, Saved, Profile, with a custom floating tab bar
+- **Responsive layout**: the poster grid goes from 3 to 6 columns as the screen widens, and the details page puts the poster beside the info on tablets and the web
 - Custom reusable components: `MovieCard`, `TrendingCard`, `SearchBar`
 - A reusable `useFetch` hook for loading, error and refetch states
 
@@ -49,6 +50,21 @@ constants/ interfaces/ types/
    EXPO_PUBLIC_APPWRITE_DATABASE_ID=your_database_id
    EXPO_PUBLIC_APPWRITE_COLLECTION_ID=your_collection_id
    ```
+   Optional: `EXPO_PUBLIC_APPWRITE_ENDPOINT` (defaults to `https://nyc.cloud.appwrite.io/v1`). Use the endpoint shown in your Appwrite project settings if your project is in another region.
+
+   Appwrite is optional. Without it (or if it's unreachable) the app still works and simply hides the Trending row.
+
+   **Appwrite setup** (one database, one collection):
+
+   | Attribute | Type | Required |
+   |---|---|---|
+   | `searchTerm` | String (size 255) | Yes |
+   | `movie_id` | Integer | Yes |
+   | `title` | String (size 255) | Yes |
+   | `count` | Integer | Yes |
+   | `poster_url` | URL | Yes |
+
+   Collection permissions: role **Any** with **Read**, **Create** and **Update**.
 3. Start the app:
    ```bash
    npx expo start
