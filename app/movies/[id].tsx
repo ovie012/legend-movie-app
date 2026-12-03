@@ -43,7 +43,10 @@ const MovieDetails = () => {
             {error?.message ?? 'Could not load this movie.'}
           </Text>
         )}
-        <TouchableOpacity className='mt-8 bg-accent rounded-lg px-6 py-3' onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+        <TouchableOpacity
+          style={{ marginTop: 32, backgroundColor: '#AB8BFF', borderRadius: 8, paddingHorizontal: 24, paddingVertical: 12 }}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        >
           <Text className='text-white font-semibold'>Go Back</Text>
         </TouchableOpacity>
       </View>
